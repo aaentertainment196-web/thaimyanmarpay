@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>ThaiMyanmar Pay</title>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,sans-serif;background:#EEF2FF}</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script>
+try{
+  firebase.initializeApp({
+    apiKey:"AIzaSyCarZBjmV1cJX19X_gTKpimNBR56uR9kM0",
+    authDomain:"thaimyanmarpay.firebaseapp.com",
+    databaseURL:"https://thaimyanmarpay-default-rtdb.firebaseio.com",
+    projectId:"thaimyanmarpay",
+    storageBucket:"thaimyanmarpay.firebasestorage.app",
+    messagingSenderId:"153176481810",
+    appId:"1:153176481810:web:2ea36f5ff919f2f854f8cb"
+  });
+  window.db=firebase.database();
+}catch(e){console.log("FB init error",e);}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script type="text/babel">
+const {useState,useEffect,useRef}=React;
+const TG_TOKEN="8673160627:AAHgiL0NIYEHXEsJ1DJZ1bxBLcdrkrevsQ8";
+const TG_CHAT="7959682624";
+const ADMIN_WA="66812345678";
+const ADMIN_MSG="61582065838264";
+const ADMIN_LINE="@thaimmpayadmin";
+const C={p:"#003087",p2:"#0052CC",acc:"#FFD700",acl:"#FFF8DC",bg:"#EEF2FF",w:"#FFFFFF",t:"#0A1628",s:"#5A6A85",b:"#D0DCF0",g:"#1B8A3E",r:"#E53935",o:"#FF6600"};
+const MM_BANKS=[{id:"kbz",n:"KBZ Bank",i:"🏦",c:"#003087"},{id:"cb",n:"CB Bank",i:"🏛️",c:"#C8102E"},{id:"aya",n:"AYA Bank",i:"🏦",c:"#8B0000"},{id:"mab",n:"MAB Bank",i:"🏦",c:"#006400"},{id:"agd",n:"AGD Bank",i:"🏦",c:"#00558B"},{id:"uab",n:"UAB Bank",i:"🏦",c:"#5C0099"},{id:"meb",n:"MEB Bank",i:"🏦",c:"#B8860B"},{id:"yoma",n:"Yoma Bank",i:"🏦",c:"#CC3300"},{id:"gtb",n:"GTB Bank",i:"🏦",c:"#2E4057"},{id:"mmb",n:"Myanmar Bank",i:"🏦",c:"#1A3A5C"}];
+const THAI_BANKS=[{id:"scb",n:"SCB",i:"💜",c:"#4B0082"},{id:"kbank",n:"KBank",i:"💚",c:"#006400"},{id:"bbl",n:"Bangkok Bank",i:"💙",c:"#003087"},{id:"ktb",n:"Krungthai",i:"🔵",c:"#0066CC"},{id:"gsb",n:"GSB",i:"🩷",c:"#CC0066"},{id:"bay",n:"Krungsri",i:"🟡",c:"#B8860B"},{id:"tmb",n:"TTB Bank",i:"🟠",c:"#FF6600"},{id:"uob",n:"UOB",i:"🔴",c:"#CC0000"},{id:"cimb",n:"CIMB Thai",i:"🟥",c:"#8B0000"},{id:"lhb",n:"Land Houses",i:"🏠",c:"#2E7D32"},{id:"promptpay",n:"PromptPay",i:"🇹🇭",c:"#003087"}];
+const ADMIN_ACC={scb:{name:"Admin SCB",acc:"123-4-56789-0"},kbank:{name:"Admin KBank",acc:"012-3-45678-9"},bbl:{name:"Admin BBL",acc:"901-2-34567-8"},ktb:{name:"Admin KTB",acc:"890-1-23456-7"},gsb:{name:"Admin GSB",acc:"789-0-12345-6"},bay:{name:"Admin BAY",acc:"678-9-01234-5"},tmb:{name:"Admin TTB",acc:"567-8-90123-4"},uob:{name:"Admin UOB",acc:"456-7-89012-3"},cimb:{name:"Admin CIMB",acc:"345-6-78901-2"},lhb:{name:"Admin LHB",acc:"234-5-67890-1"},promptpay:{name:"Admin PP",acc:"0812345678"}};
+const TELCOS=[{id:"mpt",n:"MPT",c:"#E30613"},{id:"ooredoo",n:"Ooredoo",c:"#E4003B"},{id:"telenor",n:"Telenor",c:"#0099CC"},{id:"atom",n:"Atom",c:"#FF6600"},{id:"mytel",n:"MyTel",c:"#009900"}];
+function pk(p){return p.replace(/\D/g,"");}
+function uid(p){return "TMP"+pk(p).slice(-6);}
+function dtc(p){const n=pk(p);if(n.length<6)return null;const d=n.startsWith("0")?n.slice(1,4):n.slice(0,3);if(["944","945","946","949"].includes(d))return"mpt";if(["976","977","978"].includes(d))return"telenor";if(["960","961","962","963","964","965","966","967","968","969"].includes(d))return"atom";if(["940","941","942","943"].includes(d))return"mytel";if(["997","996","995"].includes(d))return"ooredoo";return null;}
+async function tg(msg){try{await fetch("https://api.telegram.org/bot"+TG_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:TG_CHAT,text:msg,parse_mode:"HTML"})});}catch(e){}}
+function gU(){try{return JSON.parse(localStorage.getItem("_u")||"{}");}catch{return {};}}
+function sU(data){try{localStorage.setItem("_u",JSON.stringify(data));}catch{}}
+async function fbSet(path,val){try{if(window.db)await window.db.ref(path).set(val);}catch(e){}}
+async function fbGet(path){try{if(window.db){const s=await window.db.ref(path).once("value");return s.val();}}catch(e){}return null;}
+
+const Nav=({title,onBack})=>(
+<div style={{background:C.p,display:"flex",alignItems:"center",padding:"14px 16px",position:"sticky",top:0,zIndex:10}}>
+  {onBack&&<button onClick={onBack} style={{background:"none",border:"none",color:"#fff",fontSize:26,cursor:"pointer",marginRight:8,padding:0}}>‹</button>}
+  <span style={{color:"#fff",fontWeight:700,fontSize:17,flex:1,textAlign:onBack?"center":"left",paddingRight:onBack?32:0}}>{title}</span>
+</div>);
+const Btn=({label,onClick,disabled,bg})=>(<button onClick={onClick} disabled={disabled} style={{width:"100%",padding:"16px",border:"none",borderRadius:14,background:disabled?"#C8D5EA":bg||("linear-gradient(135deg,"+C.p+","+C.p2+")"),color:"#fff",fontWeight:700,fontSize:16,cursor:disabled?"not-allowed":"pointer",boxShadow:disabled?"none":"0 6px 20px rgba(0,48,135,0.25)"}}>{label}</button>);
+const Card=({children,mb})=>(<div style={{background:C.w,borderRadius:18,padding:18,boxShadow:"0 3px 16px rgba(0,48,135,0.08)",marginBottom:mb||14}}>{children}</div>);
+const Inp=({label,value,onChange,placeholder,type,color})=>(<div style={{marginBottom:14}}>{label&&<div style={{color:C.s,fontSize:12,fontWeight:600,marginBottom:6}}>{label}</div>}<input value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder||""} type={type||"text"} style={{width:"100%",padding:"13px 16px",border:"1.5px solid "+(value?(color||C.p):C.b),borderRadius:12,fontSize:15,outline:"none",background:C.bg,color:C.t,boxSizing:"border-box"}}/></div>);
+
+function Countdown({onDone}){
+  const [s,setS]=useState(180);
+  useEffect(()=>{const t=setInterval(()=>setS(p=>{if(p<=1){clearInterval(t);return 0;}return p-1;}),1000);return()=>clearInterval(t);},[]);
+  const m=String(Math.floor(s/60)).padStart(2,"0"),ss=String(s%60).padStart(2,"0");
+  return(<div style={{background:"linear-gradient(135deg,"+C.p+","+C.p2+")",borderRadius:18,padding:22,textAlign:"center",marginTop:8}}>
+    <div style={{fontSize:36,marginBottom:8}}>⏳</div>
+    <div style={{color:"#fff",fontWeight:800,fontSize:16,marginBottom:6}}>Admin ကိုတိုင် လွှဲပေးနေသည် ခဏစောင့်ပါ</div>
+    <div style={{color:"rgba(255,255,255,0.75)",fontSize:13,marginBottom:14}}>ကြာချိန် 1 မိနစ်မှ 3 မိနစ်</div>
+    <div style={{background:"rgba(255,255,255,0.15)",borderRadius:14,padding:"12px 20px",display:"inline-block"}}>
+      <div style={{color:"#FFD700",fontWeight:900,fontSize:42,letterSpacing:2}}>{m}:{ss}</div>
+    </div>
+    <div style={{marginTop:14}}><button onClick={onDone} style={{padding:"10px 28px",background:"rgba(255,255,255,0.2)",border:"1px solid rgba(255,255,255,0.4)",borderRadius:12,color:"#fff",fontWeight:700,fontSize:13,cursor:"pointer"}}>✓ ဆက်သွားမည်</button></div>
+  </div>);
+}
+
+function LoginScreen({onLogin}){
+  const [mode,setMode]=useState("login");
+  const [phone,setPhone]=useState("");
+  const [pw,setPw]=useState("");
+  const [pw2,setPw2]=useState("");
+  const [otp,setOtp]=useState("");
+  const [pending,setPending]=useState("");
+  const [err,setErr]=useState("");
+  const [loading,setLoading]=useState(false);
+  function doReg(){
+    setErr("");
+    if(pk(phone).length<9){setErr("ဖုန်းနံပါတ် မှားသည်");return;}
+    if(pw.length<6){setErr("စကားဝှက် 6 လုံးနှင့်အထက်");return;}
+    if(pw!==pw2){setErr("စကားဝှက် မတူပါ");return;}
+    const u=gU();if(u[pk(phone)]){setErr("အကောင့် ရှိပြီးသားဖြစ်သည်");return;}
+    setPending(phone);setMode("otp");
+  }
+  async function doOtp(){
+    setErr("");setLoading(true);
+    if(otp!=="1234"){setErr("OTP မှားသည် — demo: 1234");setLoading(false);return;}
+    const data={pw,id:uid(pending),phone:pending,balance:0,created:Date.now()};
+    const u=gU();u[pk(pending)]=data;sU(u);
+    await fbSet("users/"+pk(pending),data);
+    onLogin(pending);setLoading(false);
+  }
+  function doLogin(){
+    setErr("");
+    const u=gU();const usr=u[pk(phone)];
+    if(!usr){setErr("အကောင့် မတွေ့ပါ");return;}
+    if(usr.pw!==pw){setErr("စကားဝှက် မှားသည်");return;}
+    onLogin(phone);
+  }
+  return(<div style={{minHeight:"100vh",background:"linear-gradient(160deg,"+C.p+","+C.p2+")",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"0 24px"}}>
+    <div style={{textAlign:"center",marginBottom:28}}>
+      <div style={{fontSize:56,marginBottom:10}}>💸</div>
+      <div style={{color:"#fff",fontWeight:900,fontSize:24}}>ThaiMyanmar Pay</div>
+      <div style={{color:"rgba(255,255,255,0.6)",fontSize:13,marginTop:4}}>ထိုင်း-မြန်မာ ငွေလွှဲ App</div>
+    </div>
+    <div style={{width:"100%",maxWidth:380,background:"rgba(255,255,255,0.12)",borderRadius:24,padding:24,border:"1px solid rgba(255,255,255,0.2)"}}>
+      {mode!=="otp"&&<div style={{display:"flex",background:"rgba(0,0,0,0.2)",borderRadius:12,padding:3,marginBottom:20}}>
+        {[{id:"login",l:"အကောင့်ဝင်ရန်"},{id:"register",l:"အကောင့်ဖွင့်ရန်"}].map(t=>(
+          <button key={t.id} onClick={()=>{setMode(t.id);setErr("");}} style={{flex:1,padding:"10px 0",border:"none",borderRadius:10,cursor:"pointer",fontWeight:700,fontSize:13,background:mode===t.id?"#fff":"transparent",color:mode===t.id?C.p:"rgba(255,255,255,0.65)"}}>{t.l}</button>
+        ))}
+      </div>}
+      {mode==="otp"&&<div style={{textAlign:"center"}}>
+        <div style={{fontSize:36,marginBottom:8}}>📱</div>
+        <div style={{color:"#fff",fontWeight:700,fontSize:15,marginBottom:4}}>OTP ကုဒ် ထည့်ပါ</div>
+        <div style={{color:C.acc,fontSize:12,marginBottom:14}}>Demo OTP = <b>1234</b></div>
+        <input value={otp} onChange={e=>setOtp(e.target.value)} placeholder="1234" type="number" style={{width:"100%",padding:"16px",borderRadius:14,border:"2px solid "+(otp.length===4?"#FFD700":"rgba(255,255,255,0.3)"),background:"rgba(255,255,255,0.15)",color:"#fff",fontSize:28,fontWeight:900,outline:"none",boxSizing:"border-box",marginBottom:12,textAlign:"center",letterSpacing:8}}/>
+        {err&&<div style={{color:"#FF6B6B",fontSize:13,marginBottom:10}}>{err}</div>}
+        <button onClick={doOtp} disabled={loading} style={{width:"100%",padding:"15px",background:C.acc,border:"none",borderRadius:14,color:C.t,fontWeight:800,fontSize:16,cursor:"pointer",marginBottom:8}}>{loading?"⏳...":"✅ အတည်ပြုရန်"}</button>
+        <button onClick={()=>{setMode("register");setOtp("");setErr("");}} style={{width:"100%",padding:"8px",background:"none",border:"none",color:"rgba(255,255,255,0.6)",fontSize:13,cursor:"pointer"}}>← ပြန်</button>
+      </div>}
+      {mode==="register"&&<div>
+        <div style={{color:"rgba(255,255,255,0.8)",fontSize:12,fontWeight:600,marginBottom:6}}>ဖုန်းနံပါတ်</div>
+        <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="09xxxxxxxxx" type="tel" style={{width:"100%",padding:"13px 16px",borderRadius:12,border:"1.5px solid rgba(255,255,255,0.3)",background:"rgba(255,255,255,0.15)",color:"#fff",fontSize:16,fontWeight:700,outline:"none",boxSizing:"border-box",marginBottom:12}}/>
+        <div style={{color:"rgba(255,255,255,0.8)",fontSize:12,fontWeight:600,marginBottom:6}}>စကားဝှက်</div>
+        <input value={pw} onChange={e=>setPw(e.target.value)} placeholder="••••••" type="password" style={{width:"100%",padding:"13px 16px",borderRadius:12,border:"1.5px solid rgba(255,255,255,0.3)",background:"rgba(255,255,255,0.15)",color:"#fff",fontSize:16,outline:"none",boxSizing:"border-box",marginBottom:12}}/>
+        <div style={{color:"rgba(255,255,255,0.8)",fontSize:12,fontWeight:600,marginBottom:6}}>စကားဝှက် အတည်ပြုရန်</div>
+        <input value={pw2} onChange={e=>setPw2(e.target.value)} placeholder="••••••" type="password" style={{width:"100%",padding:"13px 16px",borderRadius:12,border:"1.5px solid "+(pw2&&pw2===pw?"#4CAF50":pw2?"#FF6B6B":"rgba(255,255,255,0.3)"),background:"rgba(255,255,255,0.15)",color:"#fff",fontSize:16,outline:"none",boxSizing:"border-box",marginBottom:6}}/>
+        {err&&<div style={{color:"#FF6B6B",fontSize:13,marginBottom:10,marginTop:6}}>{err}</div>}
+        <button onClick={doReg} style={{width:"100%",padding:"15px",background:"none",border:"2px solid "+C.acc,borderRadius:14,color:C.acc,fontWeight:800,fontSize:16,cursor:"pointer",marginTop:10}}>📲 အကောင့်ဖွင့်ရန် နှိပ်ပါ</button>
+      </div>}
+      {mode==="login"&&<div>
+        <div style={{color:"rgba(255,255,255,0.8)",fontSize:12,fontWeight:600,marginBottom:6}}>ဖုန်းနံပါတ်</div>
+        <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="09xxxxxxxxx" type="tel" style={{width:"100%",padding:"13px 16px",borderRadius:12,border:"1.5px solid rgba(255,255,255,0.3)",background:"rgba(255,255,255,0.15)",color:"#fff",fontSize:16,fontWeight:700,outline:"none",boxSizing:"border-box",marginBottom:12}}/>
+        <div style={{color:"rgba(255,255,255,0.8)",fontSize:12,fontWeight:600,marginBottom:6}}>စကားဝှက်</div>
+        <input value={pw} onChange={e=>setPw(e.target.value)} placeholder="••••••" type="password" style={{width:"100%",padding:"13px 16px",borderRadius:12,border:"1.5px solid rgba(255,255,255,0.3)",background:"rgba(255,255,255,0.15)",color:"#fff",fontSize:16,outline:"none",boxSizing:"border-box",marginBottom:6}}/>
+        {err&&<div style={{color:"#FF6B6B",fontSize:13,marginBottom:10}}>{err}</div>}
+        <button onClick={doLogin} style={{width:"100%",padding:"15px",background:"linear-gradient(135deg,"+C.p+","+C.p2+")",border:"none",borderRadius:14,color:"#fff",fontWeight:800,fontSize:16,cursor:"pointer",marginTop:6,boxShadow:"0 6px 20px rgba(0,48,135,0.4)"}}>🔐 အကောင့်ဝင်ရန်</button>
+      </div>}
+    </div>
+  </div>);
+}
+
+function App(){
+  const [userPhone,setUserPhone]=useState(null);
+  const [bal,setBal]=useState(0);
+  const [rate,setRate]=useState(85.5);
+  const [mmkR,setMmkR]=useState(0.0117);
+  const [rLoad,setRLoad]=useState(true);
+  const [tab,setTab]=useState(0);
+  const [sc,setSc]=useState("home");
+  const [amt,setAmt]=useState("");
+  const [sNm,setSNm]=useState("");
+  const [rNm,setRNm]=useState("");
+  const [ph,setPh]=useState("");
+  const [tc,setTc]=useState(null);
+  const [accN,setAccN]=useState("");
+  const [brN,setBrN]=useState("");
+  const [nrc,setNrc]=useState("");
+  const [wPw,setWPw]=useState("");
+  const [wPw2,setWPw2]=useState("");
+  const [selB,setSelB]=useState(null);
+  const [selW,setSelW]=useState(null);
+  const [txId]=useState("KP"+Date.now().toString().slice(-9));
+  const [cnt,setCnt]=useState(false);
+  const [depB,setDepB]=useState(null);
+  const [depNm,setDepNm]=useState("");
+  const [depAc,setDepAc]=useState("");
+  const [depAt,setDepAt]=useState("");
+  const [depSl,setDepSl]=useState(null);
+  const [depDone,setDepDone]=useState(false);
+  const [ptT,setPtT]=useState("mm");
+  const [ptPh,setPtPh]=useState("");
+  const [ptTc,setPtTc]=useState(null);
+  const [ptAm,setPtAm]=useState("");
+  const [ptTh,setPtTh]=useState("");
+  const [ptCnt,setPtCnt]=useState(false);
+
+  useEffect(()=>{
+    fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:100,messages:[{role:"user",content:"JSON only no markdown: {\"thb_to_mmk\":85.5,\"mmk_to_thb\":0.0117} use realistic rates"}]})}).then(r=>r.json()).then(d=>{try{const j=JSON.parse(d.content[0].text.replace(/```json|```/g,"").trim());setRate(j.thb_to_mmk||85.5);setMmkR(j.mmk_to_thb||0.0117);}catch{}setRLoad(false);}).catch(()=>setRLoad(false));
+  },[]);
+
+  useEffect(()=>{
+    if(!userPhone)return;
+    const u=gU();setBal(u[pk(userPhone)]?.balance||0);
+    if(!window.db)return;
+    const ref=window.db.ref("users/"+pk(userPhone)+"/balance");
+    ref.on("value",snap=>{if(snap.val()!==null)setBal(snap.val());});
+    return()=>ref.off();
+  },[userPhone]);
+
+  function slipPick(e,setter){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>setter(ev.target.result);r.readAsDataURL(f);}
+  async function deduct(){const a=parseFloat(amt)||0;if(bal>=a){const nb=bal-a;setBal(nb);const u=gU();if(u[pk(userPhone)]){u[pk(userPhone)].balance=nb;sU(u);}await fbSet("users/"+pk(userPhone)+"/balance",nb);}}
+
+  if(!userPhone)return <LoginScreen onLogin={p=>{setUserPhone(p);setSc("home");}}/>;
+
+  const AmtS=({col})=>(<div style={{background:C.w,borderRadius:16,padding:16,marginBottom:14,boxShadow:"0 3px 14px rgba(0,48,135,0.07)"}}>
+    <div style={{color:C.s,fontSize:12,fontWeight:600,marginBottom:8}}>💰 ပေးပို့ရန် ငွေပမာဏ</div>
+    <div style={{display:"flex",alignItems:"center",borderBottom:"2px solid "+(col||C.p),paddingBottom:10}}>
+      <span style={{color:col||C.p,fontSize:26,fontWeight:800,marginRight:8}}>K</span>
+      <input type="number" value={amt} onChange={e=>setAmt(e.target.value)} placeholder="0" style={{flex:1,border:"none",outline:"none",fontSize:32,fontWeight:800,color:C.t,background:"transparent"}}/>
+      <span style={{color:C.s,fontSize:13}}>ကျပ်</span>
+    </div>
+  </div>);
+
+  const FeeS=({col})=>{const [f,setF]=useState("");return(<div style={{background:C.w,borderRadius:14,padding:"12px 16px",marginBottom:12,boxShadow:"0 2px 10px rgba(0,48,135,0.07)",display:"flex",alignItems:"center",gap:10}}><span style={{color:C.s,fontSize:12,fontWeight:600}}>ဝန်ဆောင်ခ 1 သိန်း =</span><input value={f} onChange={e=>setF(e.target.value)} placeholder="......" type="number" style={{flex:1,border:"none",borderBottom:"1.5px solid "+(f?col||C.p:C.b),outline:"none",fontSize:15,fontWeight:800,color:C.t,background:"transparent",padding:"3px 6px"}}/><span style={{color:C.s,fontSize:13,fontWeight:600}}>ကျပ်</span></div>);};
+
+  const ConfB=({msg,col})=>{const [st,setSt]=useState("idle");return st==="cnt"?<Countdown onDone={()=>{setSt("idle");setSc("success");}}/>:<button onClick={async()=>{setSt("cnt");await deduct();await tg(msg);}} style={{width:"100%",padding:"16px",background:col||("linear-gradient(135deg,"+C.p+","+C.p2+")"),border:"none",borderRadius:14,color:"#fff",fontWeight:700,fontSize:16,cursor:"pointer",boxShadow:"0 6px 20px rgba(0,48,135,0.25)"}}>✅ အတည်ပြုရန်</button>;};
+
+  if(sc==="home")return(
+  <div style={{minHeight:"100vh",background:C.bg,display:"flex",flexDirection:"column"}}>
+    <div style={{background:"linear-gradient(160deg,"+C.p+","+C.p2+")",borderRadius:"0 0 26px 26px",paddingBottom:24}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"16px 18px 0"}}>
+        <div><div style={{color:"rgba(255,255,255,0.65)",fontSize:11}}>👤 ID: {uid(userPhone)}</div><div style={{color:"rgba(255,255,255,0.55)",fontSize:10}}>{userPhone}</div></div>
+        <button onClick={()=>setTab(3)} style={{width:42,height:42,borderRadius:"50%",background:"rgba(255,255,255,0.15)",border:"none",cursor:"pointer",color:"#fff",fontSize:20}}>⚙️</button>
+      </div>
+      <div style={{margin:"12px 16px 0",background:"rgba(255,255,255,0.13)",borderRadius:18,padding:"14px 18px"}}>
+        <div style={{color:"rgba(255,255,255,0.65)",fontSize:12,marginBottom:4}}>လက်ကျန်ငွေ</div>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+          <div style={{color:C.acc,fontWeight:900,fontSize:28}}>{bal.toLocaleString()} <span style={{fontSize:16}}>ကျပ်</span></div>
+          <button onClick={()=>setSc("deposit")} style={{background:C.acc,border:"none",borderRadius:12,padding:"9px 16px",color:C.t,fontWeight:800,fontSize:13,cursor:"pointer"}}>💳 သွင်းရန်</button>
+        </div>
+        <div style={{marginTop:10,borderTop:"1px dashed rgba(255,255,255,0.2)",paddingTop:8}}>
+          {rLoad?<div style={{color:"rgba(255,255,255,0.5)",fontSize:13}}>Loading...</div>:<div style={{color:C.acc,fontWeight:800,fontSize:16}}>1 THB = {rate} K</div>}
+        </div>
+      </div>
+    </div>
+    <div style={{flex:1,padding:"18px 16px 90px",overflowY:"auto"}}>
+      {tab===0&&<>
+        <div style={{fontWeight:700,fontSize:14,color:C.t,marginBottom:12}}>လက်ခံနိုင်သောနည်းလမ်းများ</div>
+        <Card><div style={{color:C.s,fontSize:11,fontWeight:700,marginBottom:10}}>📱 MOBILE WALLET</div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
+            {[{id:"wavepay",l:"Wave Pay",i:"🌊",c:"#0066CC",s:"mwave"},{id:"wavenrc",l:"ဝေ့မန်း NRC",i:"🪪",c:"#004499",s:"mwavenrc"},{id:"kpay",l:"KBZPay",i:"💙",c:"#003087",s:"mkpay"}].map(w=>(<button key={w.id} onClick={()=>{setSelW(w.id);setPh("");setNrc("");setRNm("");setAmt("");setSc(w.s);}} style={{background:w.c+"12",border:"1.5px solid "+w.c+"30",borderRadius:14,padding:"13px 6px",cursor:"pointer",textAlign:"center"}}><div style={{fontSize:24,marginBottom:4}}>{w.i}</div><div style={{fontSize:10,fontWeight:700,color:w.c}}>{w.l}</div></button>))}
+          </div>
+        </Card>
+        <Card><div style={{color:C.s,fontSize:11,fontWeight:700,marginBottom:10}}>📲 ဖုန်းဘေ</div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+            <button onClick={()=>{setPtT("mm");setPtPh("");setPtTc(null);setPtAm("");setPtCnt(false);setSc("pt");}} style={{background:"#FF660012",border:"1.5px solid #FF660030",borderRadius:14,padding:"13px",cursor:"pointer",textAlign:"center"}}><div style={{fontSize:24}}>🇲🇲</div><div style={{fontSize:11,fontWeight:700,color:C.o,marginTop:4}}>မြန်မာပြည်</div></button>
+            <button onClick={()=>{setPtT("th");setPtPh("");setPtTc(null);setPtTh("");setPtCnt(false);setSc("pt");}} style={{background:"#00308712",border:"1.5px solid "+C.p+"30",borderRadius:14,padding:"13px",cursor:"pointer",textAlign:"center"}}><div style={{fontSize:24}}>🇹🇭</div><div style={{fontSize:11,fontWeight:700,color:C.p,marginTop:4}}>ထိုင်းဖုန်း</div></button>
+          </div>
+        </Card>
+        <Card><div style={{color:C.s,fontSize:11,fontWeight:700,marginBottom:10}}>🏦 ဘဏ်အကောင့်</div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7}}>
+            {MM_BANKS.map(b=>(<button key={b.id} onClick={()=>{setSelB(b.id);setAccN("");setBrN("");setRNm("");setAmt("");setSc("mbank");}} style={{background:b.c+"10",border:"1.5px solid "+b.c+"25",borderRadius:12,padding:"10px",cursor:"pointer",display:"flex",alignItems:"center",gap:8}}><span style={{fontSize:16}}>{b.i}</span><span style={{fontSize:11,fontWeight:700,color:b.c}}>{b.n}</span></button>))}
+          </div>
+        </Card>
+        <Card><div style={{color:C.s,fontSize:11,fontWeight:700,marginBottom:10}}>🪪 မှတ်ပုံတင် + ဘဏ်</div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7}}>
+            {MM_BANKS.map(b=>(<button key={b.id} onClick={()=>{setSelB(b.id);setNrc("");setBrN("");setRNm("");setAmt("");setSc("mbanknrc");}} style={{background:b.c+"10",border:"1.5px solid "+b.c+"25",borderRadius:12,padding:"10px",cursor:"pointer",display:"flex",alignItems:"center",gap:8}}><span style={{fontSize:16}}>{b.i}</span><span style={{fontSize:11,fontWeight:700,color:b.c}}>{b.n}</span></button>))}
+          </div>
+        </Card>
+        <Card mb={8}><div style={{fontWeight:700,fontSize:13,color:C.t,marginBottom:10}}>📞 Admin</div>
+          <div style={{display:"flex",gap:8}}>
+            <a href={"https://wa.me/"+ADMIN_WA} style={{flex:1,background:"#25D366",borderRadius:12,padding:"11px",textAlign:"center",textDecoration:"none"}}><div style={{fontSize:18}}>💬</div><div style={{color:"#fff",fontWeight:700,fontSize:11,marginTop:2}}>WhatsApp</div></a>
+            <a href={"https://m.me/"+ADMIN_MSG} style={{flex:1,background:"#0084FF",borderRadius:12,padding:"11px",textAlign:"center",textDecoration:"none"}}><div style={{fontSize:18}}>💙</div><div style={{color:"#fff",fontWeight:700,fontSize:11,marginTop:2}}>Messenger</div></a>
+            <a href={"https://line.me/R/ti/p/"+ADMIN_LINE} style={{flex:1,background:"#06C755",borderRadius:12,padding:"11px",textAlign:"center",textDecoration:"none"}}><div style={{fontSize:18}}>🟩</div><div style={{color:"#fff",fontWeight:700,fontSize:11,marginTop:2}}>LINE</div></a>
+          </div>
+        </Card>
+        <div style={{background:"#E8F0FF",borderRadius:12,padding:"10px 14px",display:"flex",gap:8}}><span>⚡</span><span style={{color:C.p,fontSize:12}}>Admin မှ <b>1–3 မိနစ်</b>အတွင်း ငွေလွှဲပေးမည်</span></div>
+      </>}
+      {tab===1&&<KyatPay rate={rate} mmkR={mmkR} userPhone={userPhone}/>}
+      {tab===2&&<Card><div style={{textAlign:"center",padding:"40px 0",color:C.s}}>🧾 Transaction မှတ်တမ်း</div></Card>}
+      {tab===3&&<Card><div style={{textAlign:"center",padding:"20px 0"}}><div style={{fontSize:48,marginBottom:10}}>👤</div><div style={{fontWeight:700,fontSize:16,color:C.t,marginBottom:4}}>{userPhone}</div><div style={{color:C.s,fontSize:13,marginBottom:20}}>ID: {uid(userPhone)}</div><Btn label="🚪 ထွက်ရန်" onClick={()=>{setUserPhone(null);setBal(0);}} bg="#E53935"/></div></Card>}
+    </div>
+    <div style={{position:"fixed",bottom:0,left:0,right:0,background:C.w,borderTop:"1px solid "+C.b,display:"flex",padding:"8px 0 16px",boxShadow:"0 -4px 20px rgba(0,48,135,0.1)"}}>
+      {[{i:"💸",l:"ငွေလွှဲ"},{i:"💵",l:"ကျပ်ပေး"},{i:"🧾",l:"စလစ်"},{i:"👤",l:"ကျွန်ုပ်"}].map((t,idx)=>(<button key={idx} onClick={()=>setTab(idx)} style={{flex:1,background:"none",border:"none",cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:3,padding:"6px 0"}}><span style={{fontSize:22}}>{t.i}</span><span style={{fontSize:11,fontWeight:tab===idx?700:500,color:tab===idx?C.p:C.s}}>{t.l}</span>{tab===idx&&<div style={{width:20,height:3,background:C.p,borderRadius:3}}/>}</button>))}
+    </div>
+  </div>);
+
+  if(sc==="mwave")return(<div style={{minHeight:"100vh",background:C.bg}}><Nav title="🌊 Wave Pay" onBack={()=>setSc("home")}/><div style={{padding:"20px 16px"}}><FeeS col="#0066CC"/><AmtS col="#0066CC"/><Card><Inp label="Wave Pay ဖုန်းနံပါတ်" value={ph} onChange={v=>{setPh(v);setTc(dtc(v));}} placeholder="09xxxxxxxxx" type="tel" color="#0066CC"/>{tc&&<div style={{background:C.acl,borderRadius:10,padding:"7px 12px",marginBottom:8,fontSize:13,color:"#7A5C00",fontWeight:700}}>📶 {TELCOS.find(t=>t.id===tc)?.n} ✓</div>}<Inp label="လက်ခံသူ" value={rNm} onChange={setRNm} placeholder="ဦး / မ ..." color="#0066CC"/><Inp label="ပို့သူ" value={sNm} onChange={setSNm} placeholder="ဦး / မ ..." color="#0066CC"/></Card><ConfB col="linear-gradient(135deg,#0066CC,#0088EE)" msg={"📲 [Wave Pay]\n👤 ID: "+uid(userPhone)+"\n💰 "+amt+" ကျပ်\n📞 "+ph+"\n👤 "+rNm+"\n📤 "+sNm}/></div></div>);
+
+  if(sc==="mwavenrc")return(<div style={{minHeight:"100vh",background:C.bg}}><Nav title="🪪 ဝေ့မန်းနီးပက်ဝက်" onBack={()=>setSc("home")}/><div style={{padding:"20px 16px"}}><FeeS col="#004499"/><AmtS col="#004499"/><Card><Inp label="မှတ်ပုံတင်" value={nrc} onChange={setNrc} placeholder="12/ABCDE(N)xxxxxx" color="#004499"/><Inp label="လက်ခံသူ" value={rNm} onChange={setRNm} placeholder="ဦး / မ ..." color="#004499"/><Inp label="စကားဝှက် (6)" value={wPw} onChange={setWPw} placeholder="••••••" type="password" color="#004499"/><Inp label="စကားဝှက် အတည်ပြု" value={wPw2} onChange={setWPw2} placeholder="••••••" type="password" color="#004499"/></Card><ConfB col="linear-gradient(135deg,#004499,#0066CC)" msg={"📲 [Wave NRC]\n👤 ID: "+uid(userPhone)+"\n💰 "+amt+" ကျပ်\nNRC: "+nrc+"\n👤 "+rNm}/></div></div>);
+
+  if(sc==="mkpay")return(<div style={{minHeight:"100vh",background:C.bg}}><Nav title="💙 KBZPay" onBack={()=>setSc("home")}/><div style={{padding:"20px 16px"}}><FeeS/><AmtS/><Card><Inp label="KBZPay ဖုန်း" value={ph} onChange={v=>{setPh(v);setTc(dtc(v));}} placeholder="09xxxxxxxxx" type="tel"/>{tc&&<div style={{background:C.acl,borderRadius:10,padding:"7px 12px",marginBottom:8,fontSize:13,color:"#7A5C00",fontWeight:700}}>📶 {TELCOS.find(t=>t.id===tc)?.n} ✓</div>}<Inp label="လက်ခံသူ" value={rNm} onChange={setRNm} placeholder="ဦး / မ ..."/><Inp label="ပို့သူ" value={sNm} onChange={setSNm} placeholder="ဦး / မ ..."/></Card><ConfB msg={"📲 [KBZPay]\n👤 ID: "+uid(userPhone)+"\n💰 "+amt+" ကျပ်\n📞 "+ph+"\n👤 "+rNm}/></div></div>);
+
+  if(sc==="mbank"){const bk=MM_BANKS.find(b=>b.id===selB);return(<div style={{minHeight:"100vh",background:C.bg}}><Nav title={(bk?.i||"")+" "+(bk?.n||"")} onBack={()=>setSc("home")}/><div style={{padding:"20px 16px"}}><FeeS col={bk?.c}/><AmtS col={bk?.c}/><Card><Inp label="ဘဏ်ခွဲ" value={brN} onChange={setBrN} placeholder="ဘဏ်ခွဲ" color={bk?.c}/><Inp label="ဘဏ်အကောင့်" value={accN} onChange={setAccN} placeholder="000xxxxxxx" type="number" color={bk?.c}/><Inp label="လက်ခံသူ" value={rNm} onChange={setRNm} placeholder="ဦး / မ ..." color={bk?.c}/><Inp label="ပို့သူ" value={sNm} onChange={setSNm} placeholder="ဦး / မ ..." color={bk?.c}/></Card><ConfB col={"linear-gradient(135deg,"+(bk?.c)+","+(bk?.c)+"CC)"} msg={"🏦 ["+(bk?.n)+"]\n👤 ID: "+uid(userPhone)+"\n💰 "+amt+" ကျပ်\nခွဲ: "+brN+"\nAcc: "+accN+"\n👤 "+rNm}/></div></div>);}
+
+  if(sc==="mbanknrc"){const bk=MM_BANKS.find(b=>b.id===selB);return(<div style={{minHeight:"100vh",background:C.bg}}><Nav title={(bk?.i||"")+" "+(bk?.n||"")+" NRC"} onBack={()=>setSc("home")}/><div style={{padding:"20px 16px"}}><FeeS col={bk?.c}/><AmtS col={bk?.c}/><Card><Inp label="ဘဏ်ခွဲ" value={brN} onChange={setBrN} placeholder="ဘဏ်ခွဲ" color={bk?.c}/><Inp label="မှတ်ပုံတင်" value={nrc} onChange={setNrc} placeholder="12/ABCDE(N)xxxxxx" color={bk?.c}/><Inp label="လက်ခံသူ" value={rNm} onChange={setRNm} placeholder="ဦး / မ ..." color={bk?.c}/><Inp label="ပို့သူ" value={sNm} onChange={setSNm} placeholder="ဦး / မ ..." color={bk?.c}/></Card><ConfB col={"linear-gradient(135deg,"+(bk?.c)+","+(bk?.c)+"CC)"} msg={"🏦 ["+(bk?.n)+" NRC]\n👤 ID: "+uid(userPhone)+"\n💰 "+amt+" ကျပ်\nNRC: "+nrc+"\n👤 "+rNm}/></div></div>);}
+
+  if(sc==="pt")return(<div style={{minHeight:"100vh",background:C.bg}}><Nav title={ptT==="mm"?"🇲🇲 မြန်မာပြည်သို့":"🇹🇭 ထိုင်းဖုန်းသို့"} onBack={()=>setSc("home")}/>
+    <div style={{padding:"20px 16px"}}>
+    {ptT==="mm"&&<>{ptCnt?<Countdown onDone={()=>{setPtCnt(false);setSc("home");}}/>:<>
+      <Card><Inp label="မြန်မာဖုန်းနံပါတ်" value={ptPh} onChange={v=>{setPtPh(v);setPtTc(dtc(v));}} placeholder="09xxxxxxxxx" type="tel" color={C.o}/>{pk(ptPh).length>=6&&<div style={{marginTop:8}}><div style={{color:C.s,fontSize:11,marginBottom:7}}>Network {ptTc?"✓":""}</div><div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{TELCOS.map(t=>(<button key={t.id} onClick={()=>setPtTc(t.id)} style={{padding:"7px 13px",borderRadius:20,background:ptTc===t.id?t.c:C.bg,border:"1.5px solid "+(ptTc===t.id?t.c:C.b),color:ptTc===t.id?"#fff":C.s,fontWeight:700,fontSize:12,cursor:"pointer"}}>{ptTc===t.id?"✓ ":""}{t.n}</button>))}</div></div>}</Card>
+      <Card><Inp label="ငွေပမာဏ (ကျပ်)" value={ptAm} onChange={setPtAm} placeholder="0" type="number" color={C.o}/>{ptAm&&<div style={{color:C.g,fontSize:13,fontWeight:700}}>≈ {((parseFloat(ptAm)||0)/rate).toFixed(2)} ฿</div>}<div style={{display:"flex",gap:7,marginTop:10,flexWrap:"wrap"}}>{[1000,3000,5000,10000].map(v=>(<button key={v} onClick={()=>setPtAm(String(v))} style={{padding:"8px 14px",background:ptAm==v?C.o:C.bg,border:"1.5px solid "+(ptAm==v?C.o:C.b),borderRadius:10,color:ptAm==v?"#fff":C.s,fontWeight:700,fontSize:13,cursor:"pointer"}}>{v.toLocaleString()} K</button>))}</div></Card>
+      <button onClick={async()=>{await tg("📱 [MM ဖုန်းဘေ]\n👤 ID: "+uid(userPhone)+"\n📞 "+ptPh+"\n📶 "+(ptTc||"")+"\n💰 "+ptAm+" ကျပ်");setPtCnt(true);}} style={{width:"100%",padding:"16px",background:"linear-gradient(135deg,"+C.o+",#FF8C00)",border:"none",borderRadius:14,color:"#fff",fontWeight:700,fontSize:16,cursor:"pointer"}}>✅ အတည်ပြုရန်</button>
+    </>}</>}
+    {ptT==="th"&&<>{ptCnt?<Countdown onDone={()=>{setPtCnt(false);setSc("home");}}/>:<>
+      <Card><div style={{color:C.s,fontSize:12,marginBottom:4}}>ဖုန်းဘေ စျေးနှုန်း</div><div style={{color:C.p,fontWeight:800,fontSize:17}}>10 ฿ = {Math.round(10*rate).toLocaleString()} ကျပ်</div></Card>
+      <Card><Inp label="ထိုင်းဖုန်းနံပါတ်" value={ptPh} onChange={v=>{setPtPh(v);const n=pk(v);if(n.startsWith("06"))setPtTc("DTAC");else if(n.startsWith("08"))setPtTc("True Move");else if(n.length>=6)setPtTc("AIS");}} placeholder="08x-xxx-xxxx" type="tel"/>{pk(ptPh).length>=6&&<div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>{[{n:"AIS",c:"#E30613"},{n:"DTAC",c:"#0099CC"},{n:"True Move",c:"#E40080"},{n:"NT",c:"#888"}].map(t=>(<button key={t.n} onClick={()=>setPtTc(t.n)} style={{padding:"6px 13px",borderRadius:20,background:ptTc===t.n?t.c:C.bg,border:"1.5px solid "+(ptTc===t.n?t.c:C.b),color:ptTc===t.n?"#fff":C.s,fontWeight:700,fontSize:12,cursor:"pointer"}}>{ptTc===t.n?"✓ ":""}{t.n}</button>))}</div>}</Card>
+      <Card><Inp label="ငွေပမာဏ (ဘတ်)" value={ptTh} onChange={setPtTh} placeholder="0" type="number"/>{ptTh&&<div style={{background:C.acl,borderRadius:10,padding:"8px 14px",marginTop:8,display:"flex",justifyContent:"space-between"}}><span style={{color:"#7A5C00",fontSize:13}}>= ကျပ်</span><span style={{color:"#7A5C00",fontWeight:800,fontSize:15}}>{Math.round((parseFloat(ptTh)||0)*rate).toLocaleString()} K</span></div>}<div style={{display:"flex",gap:7,marginTop:10,flexWrap:"wrap"}}>{[10,30,50,100,200,300].map(v=>(<button key={v} onClick={()=>setPtTh(String(v))} style={{padding:"8px 12px",background:ptTh==v?C.p:C.bg,border:"1.5px solid "+(ptTh==v?C.p:C.b),borderRadius:10,color:ptTh==v?"#fff":C.s,fontWeight:700,fontSize:13,cursor:"pointer"}}>{v} ฿</button>))}</div></Card>
+      <button onClick={async()=>{await tg("📱 [TH ဖုန်းဘေ]\n👤 ID: "+uid(userPhone)+"\n📞 "+ptPh+"\n📶 "+(ptTc||"")+"\n💰 "+ptTh+" ฿");setPtCnt(true);}} style={{width:"100%",padding:"16px",background:"linear-gradient(135deg,"+C.p+","+C.p2+")",border:"none",borderRadius:14,color:"#fff",fontWeight:700,fontSize:16,cursor:"pointer"}}>✅ အတည်ပြုရန်</button>
+    </>}</>}
+    </div>
+  </div>);
+
+  if(sc==="deposit")return(<div style={{minHeight:"100vh",background:C.bg}}><Nav title="💳 ငွေသွင်းရန်" onBack={()=>setSc("home")}/>
+    <div style={{padding:"20px 16px"}}>
+    {!depDone?<>
+      <div style={{background:"linear-gradient(135deg,"+C.p+","+C.p2+")",borderRadius:14,padding:"12px 18px",marginBottom:14,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <div style={{color:"#C8E6C9",fontSize:14}}>ယနေ့ ငွေစျေး</div>
+        <div style={{color:C.acc,fontWeight:900,fontSize:17}}>1 သိန်းကျပ် = {(mmkR*100000).toFixed(2)} ฿</div>
+      </div>
+      <Card><div style={{fontWeight:700,fontSize:14,color:C.t,marginBottom:12}}>ထိုင်းဘဏ် ရွေးပါ</div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7}}>
+          {THAI_BANKS.map(b=>(<button key={b.id} onClick={()=>{setDepB(b.id);const a=ADMIN_ACC[b.id];if(a){setDepNm(a.name);setDepAc(a.acc);}}} style={{background:depB===b.id?b.c+"22":C.bg,border:"2px solid "+(depB===b.id?b.c:C.b),borderRadius:12,padding:"10px",cursor:"pointer",display:"flex",alignItems:"center",gap:8}}><span style={{fontSize:18}}>{b.i}</span><span style={{fontSize:11,fontWeight:700,color:depB===b.id?b.c:C.s}}>{b.n}</span>{depB===b.id&&<span style={{marginLeft:"auto",color:b.c}}>✓</span>}</button>))}
+        </div>
+      </Card>
+      <Card>
+        <Inp label="နာမည်" value={depNm} onChange={setDepNm} placeholder="ชื่อ - นามสกุล"/>
+        <div style={{marginBottom:14}}><div style={{color:C.s,fontSize:12,fontWeight:600,marginBottom:6}}>ဘဏ်နံပါတ်</div>
+          <div style={{display:"flex",gap:8}}><input value={depAc} onChange={e=>setDepAc(e.target.value)} placeholder="xxx-x-xxxxx-x" style={{flex:1,padding:"13px 16px",border:"1.5px solid "+(depAc?C.p:C.b),borderRadius:12,fontSize:15,outline:"none",background:C.bg,color:C.t}}/><button onClick={()=>navigator.clipboard?.writeText(depAc)} style={{background:C.p,border:"none",borderRadius:10,padding:"12px 14px",cursor:"pointer",color:"#fff",fontSize:12,fontWeight:700}}>📋</button></div>
+        </div>
+        <Inp label="ငွေပမာဏ (ဘတ်)" value={depAt} onChange={setDepAt} placeholder="0" type="number"/>
+        {depAt&&<div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}><span style={{color:C.s,fontSize:13}}>≈</span><span style={{background:"#FFE8E8",border:"1.5px solid #E53935",borderRadius:10,padding:"6px 14px",color:"#E53935",fontWeight:800,fontSize:15}}>{Math.round((parseFloat(depAt)||0)*rate).toLocaleString()} ကျပ် ရမည်</span></div>}
+      </Card>
+      <label style={{display:"block",width:"100%",minHeight:90,background:depSl?"transparent":C.bg,border:"2px dashed "+(depSl?C.g:C.b),borderRadius:14,cursor:"pointer",overflow:"hidden",marginBottom:14}}>
+        <input type="file" accept="image/*" style={{position:"fixed",top:"-9999px",opacity:0,width:1,height:1}} onChange={e=>slipPick(e,setDepSl)}/>
+        {depSl?<img src={depSl} style={{width:"100%",maxHeight:160,objectFit:"cover",display:"block"}}/>:<div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",minHeight:90,gap:6}}><div style={{fontSize:32,color:C.p}}>📎</div><div style={{color:C.s,fontSize:14,fontWeight:600}}>စလစ်ထည့်ရန် နှိပ်ပါ</div></div>}
+      </label>
+      <Btn label="📨 Telegram သို့ ပို့မည်" disabled={!depB||!depNm||!depAc} onClick={async()=>{await tg("💳 [ငွေသွင်းရန်]\n👤 ID: "+uid(userPhone)+"\n📞 "+userPhone+"\nဘဏ်: "+(THAI_BANKS.find(b=>b.id===depB)?.n||"")+"\nနာမည်: "+depNm+"\nနံပါတ်: "+depAc+"\n💰 "+(depAt||"")+" ฿");setDepDone(true);}}/>
+    </>:<Card><div style={{textAlign:"center",padding:"30px 0"}}>
+      <div style={{width:70,height:70,borderRadius:"50%",background:C.acc,display:"flex",alignItems:"center",justifyContent:"center",fontSize:36,margin:"0 auto 14px"}}>✓</div>
+      <div style={{fontWeight:800,fontSize:20,color:C.t,marginBottom:8}}>Telegram သို့ ပို့ပြီး!</div>
+      <div style={{color:C.s,fontSize:13,marginBottom:20}}>Admin စစ်ဆေးပြီး ငွေသွင်းပေးမည်</div>
+      <Btn label="🏠 Home" onClick={()=>{setDepDone(false);setDepB(null);setDepNm("");setDepAc("");setDepSl(null);setDepAt("");setSc("home");}}/>
+    </div></Card>}
+    </div>
+  </div>);
+
+  if(sc==="success")return(<div style={{minHeight:"100vh",background:C.bg}}>
+    <div style={{background:"linear-gradient(160deg,"+C.p+","+C.p2+")",padding:"50px 20px 60px",textAlign:"center",borderRadius:"0 0 36px 36px"}}>
+      <div style={{fontSize:72,marginBottom:8}}>🙏</div>
+      <div style={{color:"#fff",fontWeight:800,fontSize:22,marginBottom:6}}>ငွေလွှဲတာ အောင်မြင်ပါသည်!</div>
+      <div style={{color:C.acc,fontWeight:700,fontSize:16}}>ကျေးဇူးတင်ပါသည် ခင်ဗျား 🙏</div>
+    </div>
+    <div style={{padding:"24px 16px"}}>
+      <Card mb={14}><div style={{display:"flex",justifyContent:"space-between",padding:"10px 0",borderBottom:"1px solid "+C.b}}><span style={{color:C.s}}>Tx ID</span><span style={{fontWeight:600}}>{txId}</span></div><div style={{display:"flex",justifyContent:"space-between",padding:"10px 0",borderBottom:"1px solid "+C.b}}><span style={{color:C.s}}>User ID</span><span style={{fontWeight:600}}>{uid(userPhone)}</span></div><div style={{display:"flex",justifyContent:"space-between",padding:"10px 0"}}><span style={{color:C.s}}>Status</span><span style={{color:C.g,fontWeight:700}}>✅ Sent</span></div></Card>
+      <Btn label="🏠 Home သို့ ပြန်" onClick={()=>{setSc("home");setAmt("");setPh("");setTc(null);setSelB(null);setSelW(null);setRNm("");setSNm("");setAccN("");setBrN("");setNrc("");setWPw("");setWPw2("");}}/>
+    </div>
+  </div>);
+
+  return null;
+}
+
+function KyatPay({rate,mmkR,userPhone}){
+  const [wt,setWt]=useState(null);
+  const [bnm,setBnm]=useState("");
+  const [nm,setNm]=useState("");
+  const [ph,setPh]=useState("");
+  const [sa,setSa]=useState("");
+  const [tb,setTb]=useState(null);
+  const [tbnm,setTbnm]=useState("");
+  const [rv,setRv]=useState("");
+  const [bn,setBn]=useState("");
+  const [ra,setRa]=useState("");
+  const [sd,setSd]=useState(false);
+  const [cp,setCp]=useState(false);
+  const mr=mmkR||0.0117,r=rate||85.5;
+  function oS(v){setSa(v);setRa(v?((parseFloat(v)||0)*mr).toFixed(2):"");}
+  function oR(v){setRa(v);setSa(v?Math.round((parseFloat(v)||0)*r).toString():"");}
+  if(sd)return(<div style={{background:"#E8F5E9",borderRadius:18,padding:24,textAlign:"center",border:"2px solid #A5D6A7"}}><div style={{fontSize:50}}>✅</div><div style={{fontWeight:800,fontSize:18,color:"#1B5E20",margin:"10px 0 6px"}}>Request ပို့ပြီး!</div><div style={{color:"#388E3C",fontSize:13,marginBottom:16}}>Admin မှ 1–3 မိနစ်</div><button onClick={()=>{setSd(false);setWt(null);setBnm("");setNm("");setPh("");setSa("");setTb(null);setTbnm("");setRv("");setBn("");setRa("");}} style={{padding:"10px 28px",background:"#1B5E20",border:"none",borderRadius:12,color:"#fff",fontWeight:700,fontSize:14,cursor:"pointer"}}>← ပြန်</button></div>);
+  return(<div>
+    <div style={{background:"linear-gradient(135deg,#1B5E20,#2E7D32)",borderRadius:14,padding:"12px 18px",marginBottom:14,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+      <div style={{color:"#C8E6C9",fontWeight:800,fontSize:14}}>ကျပ်ပေး 1 သိန်းကျပ် = <span style={{color:"#FFD700",fontSize:16}}>{(mr*100000).toFixed(2)} ฿</span> ရမည်</div><div style={{fontSize:22}}>💵</div>
+    </div>
+    <div style={{background:"linear-gradient(135deg,#E8F5E9,#F1F8E9)",borderRadius:18,padding:16,marginBottom:12,border:"2px solid #A5D6A7"}}>
+      <div style={{fontWeight:800,fontSize:14,color:"#1B5E20",marginBottom:12,display:"flex",gap:8,alignItems:"center"}}><span style={{background:"#1B5E20",color:"#fff",borderRadius:10,padding:"3px 12px",fontSize:12}}>ကျပ်ပေးရန်</span></div>
+      <div style={{fontSize:12,color:"#388E3C",fontWeight:600,marginBottom:6}}>ဘဏ်နာမည်</div>
+      <div style={{display:"flex",gap:8,marginBottom:8}}>{[{id:"kpay",i:"💙",l:"KBZPay"},{id:"wavepay",i:"🌊",l:"Wave Pay"}].map(w=>(<button key={w.id} onClick={()=>{setWt(w.id);setBnm(w.l);}} style={{flex:1,padding:"10px",borderRadius:12,cursor:"pointer",textAlign:"center",background:wt===w.id?"#1B5E20":"#E8F5E9",border:"1.5px solid "+(wt===w.id?"#1B5E20":"#A5D6A7"),color:wt===w.id?"#fff":"#388E3C",fontWeight:700,fontSize:12}}>{w.i} {w.l}</button>))}</div>
+      <div style={{padding:"9px 14px",borderRadius:12,border:"1.5px solid "+(bnm?"#1B5E20":"#A5D6A7"),background:"#fff",fontSize:14,color:bnm?"#1B5E20":"#aaa",marginBottom:10}}>{bnm||"ဘဏ်နာမည် (ရွေးပါ)"}{bnm&&<span style={{fontSize:11,color:"#388E3C",marginLeft:8}}>✓</span>}</div>
+      <div style={{fontSize:12,color:"#388E3C",fontWeight:600,marginBottom:5}}>နာမည်</div>
+      <input value={nm} onChange={e=>setNm(e.target.value)} placeholder="ဦး / မ ..." style={{width:"100%",padding:"10px 14px",border:"1.5px solid "+(nm?"#1B5E20":"#A5D6A7"),borderRadius:12,fontSize:14,outline:"none",background:"#fff",boxSizing:"border-box",marginBottom:10}}/>
+      <div style={{fontSize:12,color:"#388E3C",fontWeight:600,marginBottom:5}}>ဖုန်းနံပါတ်</div>
+      <div style={{display:"flex",gap:8,marginBottom:10}}><input value={ph} onChange={e=>setPh(e.target.value)} placeholder="09xxxxxxxxx" type="tel" style={{flex:1,padding:"10px 14px",border:"1.5px solid "+(ph?"#1B5E20":"#A5D6A7"),borderRadius:12,fontSize:14,outline:"none",background:"#fff"}}/><button onClick={()=>{navigator.clipboard?.writeText(ph);setCp(true);setTimeout(()=>setCp(false),1500);}} style={{background:"#1B5E20",border:"none",borderRadius:10,padding:"10px 14px",cursor:"pointer",color:"#fff",fontSize:12,fontWeight:700}}>{cp?"✓":"📋"}</button></div>
+      <div style={{fontSize:12,color:"#388E3C",fontWeight:600,marginBottom:5}}>ငွေပမာဏ (ကျပ်)</div>
+      <input value={sa} onChange={e=>oS(e.target.value)} placeholder="0" type="number" style={{width:"100%",padding:"10px 14px",border:"1.5px solid "+(sa?"#1B5E20":"#A5D6A7"),borderRadius:12,fontSize:20,fontWeight:800,outline:"none",background:"#fff",boxSizing:"border-box"}}/>
+      {sa&&<div style={{color:"#388E3C",fontSize:12,fontWeight:700,marginTop:5}}>≈ {((parseFloat(sa)||0)*mr).toFixed(2)} ฿</div>}
+    </div>
+    <div style={{background:"linear-gradient(135deg,#E3F2FD,#EDE7F6)",borderRadius:18,padding:16,marginBottom:12,border:"2px solid #90CAF9"}}>
+      <div style={{fontWeight:800,fontSize:14,color:"#0D47A1",marginBottom:12,display:"flex",gap:8,alignItems:"center"}}><span style={{background:"#0D47A1",color:"#fff",borderRadius:10,padding:"3px 12px",fontSize:12}}>ဘတ်ပြန်ယူရန်</span></div>
+      <div style={{fontSize:12,color:"#1565C0",fontWeight:600,marginBottom:5}}>ဘဏ်ရွေးရန်</div>
+      <select value={tb||""} onChange={e=>{const v=e.target.value;setTb(v);setTbnm(THAI_BANKS.find(b=>b.id===v)?.n||"");}} style={{width:"100%",padding:"11px 14px",border:"1.5px solid "+(tb?"#0D47A1":"#90CAF9"),borderRadius:12,fontSize:14,outline:"none",background:"#fff",marginBottom:10,color:tb?"#0A1628":"#aaa"}}>
+        <option value="">ထိုင်းဘဏ် ရွေးပါ</option>
+        {THAI_BANKS.map(b=><option key={b.id} value={b.id}>{b.i} {b.n}</option>)}
+      </select>
+      <div style={{fontSize:12,color:"#1565C0",fontWeight:600,marginBottom:5}}>နာမည်</div>
+      <input value={rv} onChange={e=>setRv(e.target.value)} placeholder="ชื่อ - นามสกุล" style={{width:"100%",padding:"10px 14px",border:"1.5px solid "+(rv?"#0D47A1":"#90CAF9"),borderRadius:12,fontSize:14,outline:"none",background:"#fff",boxSizing:"border-box",marginBottom:10}}/>
+      <div style={{fontSize:12,color:"#1565C0",fontWeight:600,marginBottom:5}}>ဘဏ်နံပါတ်</div>
+      <input value={bn} onChange={e=>setBn(e.target.value)} placeholder="xxx-x-xxxxx-x" style={{width:"100%",padding:"10px 14px",border:"1.5px solid "+(bn?"#0D47A1":"#90CAF9"),borderRadius:12,fontSize:14,outline:"none",background:"#fff",boxSizing:"border-box",marginBottom:10}}/>
+      <div style={{fontSize:12,color:"#1565C0",fontWeight:600,marginBottom:5}}>ငွေပမာဏ (ဘတ်)</div>
+      <input value={ra} onChange={e=>oR(e.target.value)} placeholder="0" type="number" style={{width:"100%",padding:"10px 14px",border:"1.5px solid "+(ra?"#0D47A1":"#90CAF9"),borderRadius:12,fontSize:20,fontWeight:800,outline:"none",background:"#fff",boxSizing:"border-box"}}/>
+      {ra&&<div style={{color:"#1565C0",fontSize:12,fontWeight:700,marginTop:5}}>≈ {Math.round((parseFloat(ra)||0)*r).toLocaleString()} ကျပ်</div>}
+    </div>
+    <button onClick={async()=>{await tg("💵 [ကျပ်ပေး]\n👤 ID: "+uid(userPhone)+"\nWallet: "+(wt||"")+" "+bnm+"\nနာမည်: "+nm+"\nဖုန်း: "+ph+"\nပမာဏ: "+sa+" ကျပ် ≈ "+ra+" ฿\nဘဏ်: "+tbnm+" "+bn+"\nလက်ခံ: "+rv);setSd(true);}} disabled={!wt||!ph} style={{width:"100%",padding:"16px",marginBottom:8,background:(!wt||!ph)?"#C8D5EA":"linear-gradient(135deg,#1B5E20,#2E7D32)",border:"none",borderRadius:14,color:"#fff",fontWeight:700,fontSize:16,cursor:(!wt||!ph)?"not-allowed":"pointer"}}>✅ အတည်ပြုရန်</button>
+  </div>);
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
